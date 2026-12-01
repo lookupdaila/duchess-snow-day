@@ -154,7 +154,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 
 <div id="story" class="hide"><img class="slogo ilogo" alt="niche."><button class="skip" id="storySkip" type="button">Skip</button>
   <div class="line" id="storyLine"></div><div class="hint">Tap to skip</div></div>
-<div id="dispoBar" aria-hidden="true"><img class="dl_urbn" alt=""><img class="dl_ad" alt=""><img class="dl_toe" alt=""></div><div id="bubble"></div><div id="thought"></div>
+<div id="bubble"></div><div id="thought"></div>
 <button id="spBtn" type="button">&#9835; Sinatra</button><div id="spCard" class="hide"><div class="top"><span>Christmas with Sinatra</span><button id="spClose" type="button" aria-label="Close">&times;</button></div><div id="spFrame"></div></div>
 <button id="mus" type="button" aria-label="Music">&#9835;</button>
 <div class="overlay" id="start">
@@ -1691,7 +1691,7 @@ const loop=()=>{requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
 };
 camera.position.set(0,P.y+3,25);loop();
 
-const begin=()=>{initAudio();MUSIC.start();$('dispoBar').classList.add('on');INFO.on=false;INFO.cool=false;$('info').classList.add('hide');$('ask').classList.add('hide');$('start').classList.add('hide');$('win').classList.add('hide');$('hud').classList.remove('dim');
+const begin=()=>{initAudio();MUSIC.start();INFO.on=false;INFO.cool=false;$('info').classList.add('hide');$('ask').classList.add('hide');$('start').classList.add('hide');$('win').classList.add('hide');$('hud').classList.remove('dim');
   [$('joy'),$('jump'),$('tip')].forEach(e=>e.classList.remove('hide'));
   cam.intro=0;cam.poiW=0;cam.t0=performance.now();
   if(P.mode==='win'||VAULT.on){exitVault();$('shop').classList.add('hide');Object.assign(P,{x:SP.x,z:SP.z,vx:0,vz:0,face:SP.face,bags:0,time:0});P.y=H(SP.x,SP.z);bags.forEach(b=>{b.got=false;b.t=0;b.g.visible=true;b.g.scale.setScalar(1);});$('bags').textContent='0/'+BAGS;}
@@ -1716,7 +1716,7 @@ var MAGIC=(()=>{const N=MOBILE?280:1100,R=34,pos=new Float32Array(N*3),ph=new Fl
   return {tick(T){m.uniforms.uT.value=T;const c=P.mode==='story'?camera.position:P;m.uniforms.uC.value.set(c.x,0,c.z);renderer.getDrawingBufferSize(v2);m.uniforms.uPx.value=v2.y/(2*Math.tan(camera.fov*Math.PI/360));}};})();
 // ---------- aerial flyover (steady, over every spot) ----------
 var FLY={on:false,t:0,dur:17};
-const flyStart=()=>{initAudio();MUSIC.start();SPOT.start();$('dispoBar').classList.add('on');P.mode='story';FLY.on=true;FLY.t0=performance.now();$('start').classList.add('hide');$('win').classList.add('hide');$('story').classList.remove('hide');$('storyLine').innerHTML='';
+const flyStart=()=>{initAudio();MUSIC.start();SPOT.start();P.mode='story';FLY.on=true;FLY.t0=performance.now();$('start').classList.add('hide');$('win').classList.add('hide');$('story').classList.remove('hide');$('storyLine').innerHTML='';
   const lg=document.querySelector('.card .logo');document.querySelectorAll('#story .slogo').forEach(im=>im.src=lg?lg.src:'');
   const sp=LAYOUT.spawn,sg=id=>BBS.find(b=>b.id===id)||{x:0,z:0},u=sg('urbn'),a=sg('ad'),t=sg('toe'),tr=FIND.treeG?FIND.treeG.position:{x:-44,z:-30},hs=LAYOUT.house;
   const K=[[sp.x+4,24,sp.z+26, sp.x+4,1,sp.z-8,''],[u.x+10,15,u.z+14, u.x,2.5,u.z,"URB'N Dispensary"],[a.x-11,16,a.z+12, a.x,2.5,a.z,'Authorized Dealer'],[t.x+11,15,t.z+11, t.x,2.5,t.z,'Taste of Earth'],
