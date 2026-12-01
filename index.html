@@ -719,6 +719,58 @@ function findGraffiti(par,x0,z0,ry,gy){const g=new THREE.Group();g.position.set(
   const cols=[0xff7a1a,0xe0115f,0x7a1fff,0x1e88e5,0xf2f2f2];cols.forEach((c,k)=>{const can=new THREE.Group();can.position.set(-1.2+k*.32+(k%2)*.1,0,.55+(k%3)*.18);can.rotation.z=k===3?Math.PI/2:0;if(k===3)can.position.y=.07;g.add(can);
     const b=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.24,14),new THREE.MeshStandardMaterial({color:C(c),metalness:.6,roughness:.3}));b.position.y=.12;can.add(b);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.07,12),std(0x111111,{roughness:.4}));cap.position.y=.27;can.add(cap);});
   return g;}
+// 2b) TOE corner: snowed-in bus shelter w/ backlit 12 Days poster, newspaper boxes, wreath on the stop pole
+function findBusStop(par,x0,z0,ry,gy){const g=new THREE.Group();g.name='busStop';g.position.set(x0,gy,z0);g.rotation.y=ry;par.add(g);
+  const bcv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const d=(x,W2,H2)=>{x.clearRect(0,0,W2,H2);draw(x,W2,H2);};d(c.getContext('2d'),w,h);fontTex(c,d,t);return t;};
+  const met=std(0x2b3036,{metalness:.8,roughness:.35}),glass=new THREE.MeshStandardMaterial({color:0xcfe3ef,metalness:.2,roughness:.06,transparent:true,opacity:.16,depthWrite:false,envMapIntensity:1.4});
+  // frame
+  [[-1.55,-.6],[1.55,-.6],[-1.55,.55],[1.55,.55]].forEach(([px,pz])=>mk(new THREE.BoxGeometry(.07,2.45,.07),met,px,1.22,pz,g));
+  const roof=mk(new THREE.BoxGeometry(3.4,.1,1.5),met,0,2.47,0,g);snowCap(g,3.45,1.55,0,2.56,0);
+  const drift=mk(new THREE.BoxGeometry(3.5,.14,.5),std(0xeef3ff,{roughness:1}),0,2.66,-.35,g);drift.rotation.x=.12;
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(3.1,1.9),glass);back.position.set(0,1.3,-.6);g.add(back);
+  const side=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.9),glass);side.rotation.y=Math.PI/2;side.position.set(-1.55,1.3,0);g.add(side);
+  // frost on the glass bottoms
+  const fr=bcv(512,128,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(240,246,255,.75)');x.fillStyle=gr;x.fillRect(0,0,w,h);});
+  const frm=new THREE.MeshBasicMaterial({map:fr,transparent:true,depthWrite:false});const fb=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.5),frm);fb.position.set(0,.6,-.59);g.add(fb);
+  // backlit poster box on the right side panel: niche. 12 Days of Christmas (brand)
+  const post=bcv(512,800,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#6b0d12');gr.addColorStop(1,'#2a0507');x.fillStyle=gr;x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(243,211,138,.85)';x.lineWidth=6;x.strokeRect(22,22,w-44,h-44);
+    for(let k=0;k<70;k++){x.fillStyle=`rgba(255,255,255,${Math.random()*.5})`;x.beginPath();x.arc(Math.random()*w,Math.random()*h,1+Math.random()*2.4,0,7);x.fill();}
+    const m=logoMask(360,'#f3d38a');if(m)x.drawImage(m,(w-360)/2,150);
+    x.fillStyle='#f6e2b0';x.textAlign='center';x.font='400 66px NicholasI, serif';x.fillText('12 Days',w/2,430);x.fillText('of Christmas',w/2,505);
+    x.font='400 28px Nicholas, serif';x.fillStyle='#f3d38a';x.fillText('Taste of Earth · Buena',w/2,640);
+    // little gold sparkles
+    [[90,120],[w-90,300],[110,560]].forEach(([sx,sy])=>{x.fillStyle='#ffe3a0';x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?4:20;x.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);}x.closePath();x.fill();});});
+  const pm=new THREE.MeshBasicMaterial({map:post,color:new THREE.Color(1.25,1.2,1.15)});
+  const pbox=mk(new THREE.BoxGeometry(.12,1.85,1.12),met,1.55,1.25,0,g);
+  const pf=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.62),pm);pf.rotation.y=-Math.PI/2;pf.position.set(1.48,1.25,0);g.add(pf);
+  const ph=glow(0xffb86a,2.4,2.6,.18,true);ph.position.set(1.2,1.3,0);g.add(ph);
+  // bench
+  const wood=std(0x6b4a2e,{roughness:.75});for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(2.4,.04,.11),wood,0,.48,-.38+k*.13,g);
+  [-1,1].forEach(sx=>mk(new THREE.BoxGeometry(.05,.48,.38),met,sx*1.05,.24,-.25,g));snowCap(g,1.2,.36,-.5,.52,-.25);
+  // bus stop pole + sign + wreath with red bow
+  const pole=mk(new THREE.CylinderGeometry(.035,.035,3,10),std(0x9aa3ad,{metalness:.8,roughness:.4}),2.35,1.5,.75,g);
+  const st=bcv(256,320,(x,w,h)=>{x.fillStyle='#14558f';x.fillRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#fff';x.textAlign='center';
+    x.font='bold 54px "Arial Narrow","Roboto Condensed",Arial,sans-serif';x.fillText('BUS',w/2,90);x.fillText('STOP',w/2,150);
+    x.beginPath();x.roundRect?x.roundRect(48,182,160,92,14):x.rect(48,182,160,92);x.fill();x.fillStyle='#14558f';x.fillRect(70,206,116,40);x.fillStyle='#fff';x.beginPath();x.arc(88,262,10,0,7);x.arc(168,262,10,0,7);x.fill();});
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(.5,.62),new THREE.MeshStandardMaterial({map:st,roughness:.5,side:THREE.DoubleSide}));sg.position.set(2.35,2.65,.79);g.add(sg);snowCap(g,.52,.06,2.35,2.98,.79);
+  const wr=new THREE.Mesh(new THREE.TorusGeometry(.2,.07,8,22),std(0x1d4a26,{roughness:.9}));wr.position.set(2.35,1.95,.8);g.add(wr);
+  const berries=[];for(let k=0;k<10;k++){const a=k/10*Math.PI*2;berries.push({p:[2.35+Math.cos(a)*.2,1.95+Math.sin(a)*.2,.87],c:k%2?0xff2a2a:0xffd27a,a:.7});}
+  const bp=glowPts(berries.map(b=>{const c=b.p.slice();return Object.assign({},b,{p:c});}),.09);g.add(bp.o);
+  const bow=mk(new THREE.BoxGeometry(.18,.1,.05),std(0xb3121b,{roughness:.5}),2.35,1.76,.83,g);bow.rotation.z=.08;
+  // newspaper boxes (real-world look + real fonts)
+  [[0xb3121b,'NEWS'],[0x1d4f8f,'FREE'],[0xe0b020,'HOMES']].forEach(([c,lab],i)=>{const bx=new THREE.Group();bx.position.set(-2.55+i*.62,0,.7+i*.05);bx.rotation.y=.12-i*.06;g.add(bx);
+    mk(new THREE.BoxGeometry(.52,.9,.48),std(c,{roughness:.55,metalness:.3}),0,.62,0,bx);mk(new THREE.BoxGeometry(.05,.2,.05),met,-.18,.08,0,bx);mk(new THREE.BoxGeometry(.05,.2,.05),met,.18,.08,0,bx);
+    const lt=bcv(256,128,(x,w,h)=>{x.fillStyle='#f4f4f2';x.fillRect(0,0,w,h);x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.font='900 64px "Arial Black",Impact,sans-serif';x.fillText(lab,w/2,h/2);});
+    const lp=new THREE.Mesh(new THREE.PlaneGeometry(.44,.2),new THREE.MeshStandardMaterial({map:lt,roughness:.4}));lp.position.set(0,.92,.245);bx.add(lp);
+    const win=new THREE.Mesh(new THREE.PlaneGeometry(.4,.28),new THREE.MeshStandardMaterial({color:0x9fb0bd,metalness:.5,roughness:.15}));win.position.set(0,.62,.245);bx.add(win);
+    snowCap(bx,.56,.52,0,1.1,0);});
+  // trash can
+  const tc=mk(new THREE.CylinderGeometry(.3,.27,.85,16,1,true),std(0x23382a,{metalness:.5,roughness:.6,side:THREE.DoubleSide}),3.2,.43,.3,g);snowCap(g,.5,.5,3.2,.88,.3);
+  // warm light under the roof
+  const lb=glow(0xffd9a0,3.2,1.6,.22,true);lb.position.set(0,2.2,0);g.add(lb);
+  FIND.tick.push((dt,T)=>{const f=.93+.07*Math.sin(T*1.3);pm.color.setRGB(1.25*f,1.2*f,1.15*f);});
+  return g;}
 // 3) boombox on milk crates, plays a little beat when Duchess is close
 function findBoombox(par,x0,z0,ry,gy){const g=new THREE.Group();g.position.set(x0,gy,z0);g.rotation.y=ry;par.add(g);
   const crateT=fcv(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(0,0,w,10);x.fillRect(0,h-10,w,10);x.fillRect(0,0,10,h);x.fillRect(w-10,0,10,h);for(let k=1;k<5;k++){x.fillRect(k*w/5-3,0,6,h);x.fillRect(0,k*h/5-3,w,6);}});
@@ -783,7 +835,7 @@ function placeFinds(){try{
   BBS.forEach(b=>{if(!b.g)return;const cs=Math.cos(b.ry),sn=Math.sin(b.ry),gy=b.g.position.y,ly=(lx,lz)=>H(b.x+lx*cs+lz*sn,b.z-lx*sn+lz*cs)-gy;
     const cw=(lx,lz,r)=>colliders.push({x:b.x+lx*cs+lz*sn,z:b.z-lx*sn+lz*cs,r});
     if(b.id==='ad'){findPayphone(b.g,-3.6,1.6,.35,ly(-3.6,1.6));for(let k=-1;k<=1;k++)cw(-3.6+k*.9,1.5,.5);}
-    if(b.id==='toe'){findGraffiti(b.g,3.9,1.4,-.4,ly(3.9,1.4));for(let k=-2;k<=2;k++)cw(3.9+k*.9*Math.cos(.4),1.4+k*.9*Math.sin(.4),.45);}});
+    if(b.id==='toe'){findBusStop(b.g,4.1,1.6,-.4,ly(4.1,1.6));for(let k=-2;k<=2;k++)cw(4.1+k*.8*Math.cos(.4),1.6+k*.8*Math.sin(.4),.55);cw(4.1+2.35*Math.cos(.4)+.75*Math.sin(.4),1.6-2.35*Math.sin(.4)+.75*Math.cos(.4),.3);}});
   const fb=[[3,findTruck],[4,findBodega]];fb.forEach(([i,fn])=>{const bg=LAYOUT.bags[i];if(!bg)return;let dx=bg.x,dz=0;const l=Math.hypot(dx,dz)||1;dx/=l;// set back away from the trail
     if(fn===findTruck){const tx=bg.x+4.6,tz=bg.z-3.4,f=new THREE.Vector2(bg.x-tx,bg.z-tz).normalize(),ry=Math.atan2(-f.y,f.x);
       for(let k=trees.length-1;k>=0;k--)if(Math.hypot(trees[k].x-tx,trees[k].z-tz)<7.5)trees.splice(k,1);
@@ -912,32 +964,39 @@ function setupEnv(g,W={}){
     c.traverse(m=>{if(m.userData&&m.userData.neon)MD.neon=m;});
     shaft(house,-.98*CSc,2.3*CSc,3.0,7,.55,2.4,0xffa860,.32,-1.25);shaft(house,.87*CSc,2.6,3.1,6,.6,2.2,0xffc88a,.22,-1.3);
     {const rn=new THREE.Group();rn.position.set(.05,3.02,2.86);rn.scale.setScalar(.92);c.add(rn);MD.neonSign=rn;const tx=TL.load('./assets/roof_neon.png');tx.encoding=THREE.sRGBEncoding;
-      const metM2=new THREE.MeshStandardMaterial({color:0x030305,metalness:.3,roughness:.28,envMapIntensity:.4});
+      const metM2=new THREE.MeshStandardMaterial({color:0x061309,metalness:.05,roughness:.8,envMapIntensity:.2});
       const bd=new THREE.Mesh(new THREE.BoxGeometry(3.9,1.95,.1),metM2);bd.position.y=.95;bd.castShadow=true;rn.add(bd);
       
       // real-looking neon: niche. logo tube (hot pink) + '12 Days of Christmas' in brand italic (warm white/gold), glow layers + white-hot core
       const neonCv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const d=(x,W2,H2)=>{x.clearRect(0,0,W2,H2);draw(x,W2,H2);};d(c.getContext('2d'),w,h);fontTex(c,d,t);return t;};
       const glowPass=(x,fn,col,blurs)=>{blurs.forEach(([b,a])=>{x.save();x.shadowColor=col;x.shadowBlur=b;x.globalAlpha=a;fn();x.restore();});};
-      const logoT=neonCv(1024,420,(x,w,h)=>{const m=logoMask(720,'#ff4fb8'),core=logoMask(720,'#ffe3f4');if(!m)return;const ox=(w-720)/2,oy=(h-m.height)/2;
-        glowPass(x,()=>x.drawImage(m,ox,oy),'#ff2aa8',[[90,.9],[45,.9],[18,1]]);x.drawImage(m,ox,oy);x.save();x.globalAlpha=.45;x.drawImage(core,ox+2,oy-2);x.restore();});
+      const logoT=neonCv(1024,420,(x,w,h)=>{const m=logoMask(720,'#ffe2a8'),core=logoMask(720,'#fffaf0');if(!m)return;const ox=(w-720)/2,oy=(h-m.height)/2;
+        glowPass(x,()=>x.drawImage(m,ox,oy),'#ffb347',[[90,.8],[45,.9],[18,1]]);x.drawImage(m,ox,oy);x.save();x.globalAlpha=.45;x.drawImage(core,ox+2,oy-2);x.restore();});
       const textT=neonCv(1600,300,(x,w,h)=>{x.textAlign='center';x.textBaseline='middle';x.font='400 178px NicholasI, serif';const t='12 Days of Christmas';
-        glowPass(x,()=>{x.fillStyle='#ffc46b';x.fillText(t,w/2,h/2);},'#ffae3a',[[80,.8],[40,.9],[14,1]]);
-        x.fillStyle='#ffd88a';x.fillText(t,w/2,h/2);x.lineWidth=3;x.strokeStyle='#fffaf0';x.strokeText(t,w/2,h/2);
+        glowPass(x,()=>{x.fillStyle='#ff3b2f';x.fillText(t,w/2,h/2);},'#ff1a12',[[80,.85],[40,.9],[14,1]]);
+        x.fillStyle='#ff5a4a';x.fillText(t,w/2,h/2);x.lineWidth=3;x.strokeStyle='#ffe6d8';x.strokeText(t,w/2,h/2);
         // small neon stars either side
-        [[110,h/2],[w-110,h/2]].forEach(([sx,sy])=>{glowPass(x,()=>{x.fillStyle='#ff6cc4';x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?9:44;x.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);}x.closePath();x.fill();},'#ff2aa8',[[30,.9],[12,1]]);});});
-      const nm=new THREE.MeshBasicMaterial({map:logoT,color:new THREE.Color(2.6,2.2,2.4),transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
+        [[110,h/2],[w-110,h/2]].forEach(([sx,sy])=>{glowPass(x,()=>{x.fillStyle='#ffe08a';x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?9:44;x.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r);}x.closePath();x.fill();},'#ffb347',[[30,.9],[12,1]]);});});
+      const nm=new THREE.MeshBasicMaterial({map:logoT,color:new THREE.Color(2.2,2.0,1.7),transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});
       const np=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4*420/1024),nm);np.position.set(0,1.32,.07);np.renderOrder=6;rn.add(np);MD.roofNeon=nm;
       const tm=new THREE.ShaderMaterial({uniforms:{map:{value:textT},rev:{value:1},gain:{value:2.6}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
         vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:'uniform sampler2D map;uniform float rev,gain;varying vec2 vUv;void main(){vec4 t=texture2D(map,vUv);float on=smoothstep(rev+.02,rev-.02,vUv.x);float edge=exp(-pow((vUv.x-rev)*40.,2.))*step(rev,.999);vec3 c=pow(t.rgb,vec3(2.2))*gain*on+vec3(1.,.85,.6)*edge*t.a*3.;gl_FragColor=vec4(c,t.a*max(on,edge));}'});
       const tp=new THREE.Mesh(new THREE.PlaneGeometry(3.7,3.7*300/1600),tm);tp.position.set(0,.5,.075);tp.renderOrder=6;rn.add(tp);MD.neonText=tm;
-      const halo=glow(0xff4fb8,5.2,2.6,.22,true);halo.position.set(0,1.0,.3);rn.add(halo);MD.neonHalo=halo;
+      const halo=glow(0xffb45a,5.2,2.6,.2,true);halo.position.set(0,1.0,.3);rn.add(halo);MD.neonHalo=halo;
       // mounting standoffs + raceway like a real sign shop install
       const st=std(0xb8bec6,{metalness:.9,roughness:.3});[[-1.7,1.7],[1.7,1.7],[-1.7,.2],[1.7,.2]].forEach(([sx,sy])=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.08,10),st);o.rotation.x=Math.PI/2;o.position.set(sx,sy,.08);rn.add(o);});
       const rw=new THREE.Mesh(new THREE.BoxGeometry(3.2,.07,.06),std(0x1a1c22,{metalness:.5,roughness:.5}));rw.position.set(0,.06,.08);rn.add(rw);
       const sc=new THREE.Mesh(new THREE.BoxGeometry(4.0,.16,.3),new THREE.MeshStandardMaterial({color:0xeef3ff,roughness:1}));sc.position.set(0,1.98,0);rn.add(sc);
-      const pl=new THREE.PointLight(C(0xff7ac0),.7,6,2);pl.position.set(0,.6,1.0);rn.add(pl);
-      const gl=glow(0xff86c8,5,2.6,.12,true);gl.position.set(0,1,.1);rn.add(gl);}
+      const pl=new THREE.PointLight(C(0xffb070),.7,6,2);pl.position.set(0,.6,1.0);rn.add(pl);
+      const gl=glow(0xff5a3a,5,2.6,.1,true);gl.position.set(0,.5,.1);rn.add(gl);
+      // Home Alone touch: pine garland w/ red bow + big old-school C9 bulbs framing the board
+      {const gt=fcv(1024,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.lineCap='round';for(let k=0;k<5200;k++){const cx=Math.random()*w,cy=h/2+(Math.random()-.5)*h*.55,a=Math.random()*Math.PI*2,L=10+Math.random()*22;const g2=30+Math.random()*50|0;x.strokeStyle=`rgb(${g2*.35|0},${g2+20},${g2*.55|0})`;x.lineWidth=2+Math.random()*2.2;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L*.7);x.stroke();}for(let k=0;k<900;k++){x.fillStyle=`rgba(${200+Math.random()*55|0},${230},${255},${.5+Math.random()*.4})`;x.fillRect(Math.random()*w,h*.2+Math.random()*h*.25,3,2);}});gt.wrapS=THREE.RepeatWrapping;const gm=new THREE.MeshStandardMaterial({map:gt,alphaTest:.45,roughness:.9,side:THREE.DoubleSide});
+        const strip=(L,x,y,rz,rep)=>{const t=gt.clone();t.needsUpdate=true;t.repeat.set(rep,1);const m=new THREE.Mesh(new THREE.PlaneGeometry(L,.34),gm.clone());m.material.map=t;m.position.set(x,y,.13);m.rotation.z=rz;rn.add(m);const m2=m.clone();m2.position.z=.16;m2.position.y+=.03;m2.scale.y=.85;rn.add(m2);};
+        strip(4.15,0,1.95,0,4);strip(4.15,0,-.01,0,4);strip(2.0,-1.99,.97,Math.PI/2,2);strip(2.0,1.99,.97,Math.PI/2,2);
+        [-1.95,1.95].forEach(bx=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.08),std(0xb3121b,{roughness:.45}));b.position.set(bx,1.95,.18);b.rotation.z=bx>0?-.3:.3;rn.add(b);});
+        const cols=[0xff2a1a,0x26d04a,0xffc23a,0x3a7bff,0xff7a1a],bl=[];for(let k=0;k<22;k++){const u=k/21;bl.push({p:[-1.9+u*3.8,1.9-Math.sin(u*Math.PI)*.08,.2],c:cols[k%5]});}for(let k=0;k<5;k++){bl.push({p:[-2.02,.25+k*.36,.2],c:cols[(k+2)%5]});bl.push({p:[2.02,.25+k*.36,.2],c:cols[(k+3)%5]});}
+        const bp=glowPts(bl,.28);rn.add(bp.o);MD.neonBulbs={bp,n:bl.length};}}
     {const bk=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.98),new THREE.MeshBasicMaterial({color:new THREE.Color(.2,.09,.05),polygonOffset:true,polygonOffsetFactor:-1}));bk.position.set(-.97,2.04,2.485);c.add(bk);}
     DOOR.x=HOUSE.x+.87*CSc;DOOR.z=HOUSE.z+3.7;Object.assign(CB,{hx:4.05,zf:3.5,zb:-4.7});
     doorGlow.position.set(.87*CSc,1.9,3.2);winGlows.forEach(g=>g.visible=false);roofBulbs.forEach(g=>g.visible=false);
@@ -1335,9 +1394,10 @@ const loop=()=>{requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   // ---- house
   roofBulbs.forEach((g,i)=>g.material.color.copy(C(BULB[(i+Math.floor(T*2.5))%4])));
   {const d=Math.hypot(camera.position.x-HOUSE.x,camera.position.z-HOUSE.z);hbeam.material.opacity=.28*Math.min(1,Math.max(0,(d-14)/30));porchGlow.material.opacity=MD.neon?.14:.35;}
-  if(MD.roofNeon){const f=(Math.sin(T*23+2)>.985)?.45:1,s=.92+.08*Math.sin(T*1.7);MD.roofNeon.color.setRGB(1.9*f*s,1.5*f*s,1.8*f*s);if(MD.neonHalo)MD.neonHalo.material.opacity=.2*f*s;}
+  if(MD.roofNeon){const f=(Math.sin(T*23+2)>.985)?.45:1,s=.92+.08*Math.sin(T*1.7);MD.roofNeon.color.setRGB(2.0*f*s,1.85*f*s,1.55*f*s);if(MD.neonHalo)MD.neonHalo.material.opacity=.18*f*s;}
+  if(MD.neonBulbs){const B=MD.neonBulbs;for(let k=0;k<B.n;k++)B.bp.set(k,.75+.25*Math.sin(T*2+k*1.7));}
   if(MD.neonText){const cyc=T%14,rev=cyc<1.6?cyc/1.6:1,ff=(cyc>1.6&&cyc<1.9&&Math.sin(T*60)>0)?.35:1;MD.neonText.uniforms.rev.value=rev;MD.neonText.uniforms.gain.value=1.9*ff*(.94+.06*Math.sin(T*2.3));}
-  if(MD.neon){const f=(Math.sin(T*37)>.97||Math.sin(T*2.3+1)>.995)?.35:1;MD.neon.material.color.setRGB(3.2*f,1.5*f,2.5*f);}
+  if(MD.neon){const f=(Math.sin(T*37)>.97||Math.sin(T*2.3+1)>.995)?.35:1;MD.neon.material.color.setRGB(2.9*f,2.5*f,.9*f);}
   if(groundMat.userData.sh)groundMat.userData.sh.uniforms.uT.value=T;
   const ready=P.bags>=BAGS;doorGlow.material.opacity=ready?.5+.4*Math.sin(T*4):.28+.12*Math.sin(T*2);lamp.intensity=ready?LAMPI*1.25+Math.sin(T*4)*1.2:LAMPI;
   if(!VAULT.on){STREET.tick(dt,T);for(const f of R_INST)f(T);for(const f of FIND.tick)f(dt,T);}
