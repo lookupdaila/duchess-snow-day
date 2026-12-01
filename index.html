@@ -115,6 +115,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 #thought:before,#thought:after{content:'';position:absolute;border-radius:50%;background:rgba(255,255,255,.93)}
 #thought:before{width:14px;height:14px;left:44%;bottom:-16px}#thought:after{width:8px;height:8px;left:40%;bottom:-28px}
 #thought.on{opacity:1}
+
+#spBtn{position:fixed;z-index:4;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(226,189,110,.45);background:rgba(42,6,16,.5);color:var(--gold);font:500 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
+#spCard{position:fixed;z-index:7;right:12px;bottom:calc(106px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 10px 8px;border-radius:18px;background:radial-gradient(120% 140% at 50% 0%,#8a1c34 0%,#5a0f20 45%,#2a0610 100%) padding-box,var(--foil) border-box;border:1.5px solid transparent;box-shadow:0 14px 40px rgba(30,0,8,.55)}
+#spCard.hide{display:none}#spCard .top{display:flex;justify-content:space-between;align-items:center;color:var(--cream);font:400 15px var(--ital);margin:0 4px 8px}#spCard .top button{background:none;border:0;color:var(--gold);font:18px serif;cursor:pointer}
+#spCard iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
 </style>
 </head>
 <body>
@@ -133,6 +138,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 <div id="story" class="hide"><img class="slogo ilogo" alt="niche."><button class="skip" id="storySkip" type="button">Skip</button>
   <div class="line" id="storyLine"></div><div class="hint">Tap to skip</div></div>
 <div id="bubble"></div><div id="thought"></div>
+<button id="spBtn" type="button">&#9835; Sinatra</button><div id="spCard" class="hide"><div class="top"><span>Christmas with Sinatra</span><button id="spClose" type="button" aria-label="Close">&times;</button></div><div id="spFrame"></div></div>
 <button id="mus" type="button" aria-label="Music">&#9835;</button>
 <div class="overlay" id="start">
   <div class="card">
@@ -1693,6 +1699,12 @@ const flyCam=()=>{const e=Math.min(1,(performance.now()-FLY.t0)/1000/FLY.dur),k=
     setTimeout(()=>{if(L==='cabin'){const lg=document.querySelector('.card .logo');ln.innerHTML='<span><img class="ilogo" alt="niche." src="'+(lg?lg.src:'')+'"> 12 Days of Christmas</span>';}else ln.innerHTML=L?'<span>'+L+'</span>':'';ln.classList.remove('out');},350);}
   else if(Math.abs(k*n-ki)>.42&&FLY.lab!==-2){FLY.lab=-2;$('storyLine').classList.add('out');}
   if(e>=1)flyEnd();};
+
+// ---------- Spotify: A Jolly Christmas From Frank Sinatra (official album embed, loads only when opened) ----------
+$('spBtn').addEventListener('click',()=>{const c=$('spCard');const open=c.classList.contains('hide');c.classList.toggle('hide',!open);
+  if(open){if(!$('spFrame').firstChild)$('spFrame').innerHTML='<iframe src="https://open.spotify.com/embed/album/0ny6mZMBrYSO0s8HAKbcVq?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe>';
+    if(MUSIC.on){initAudio();MUSIC.start();MUSIC.toggle();$('mus').classList.add('off');}}});
+$('spClose').addEventListener('click',()=>$('spCard').classList.add('hide'));
 $('mus').addEventListener('click',()=>{initAudio();MUSIC.start();const on=MUSIC.toggle();$('mus').classList.toggle('off',!on);});
 if(!MUSIC.on)$('mus').classList.add('off');
 $('go').addEventListener('click',()=>{if(P.mode==='title')flyStart();else begin();});$('again').addEventListener('click',begin);$('shopAgain').addEventListener('click',begin);
