@@ -118,7 +118,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 
 #spBtn{position:fixed;z-index:4;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(226,189,110,.45);background:rgba(42,6,16,.5);color:var(--gold);font:500 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
 #spCard{position:fixed;z-index:7;right:12px;bottom:calc(106px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 10px 8px;border-radius:18px;background:radial-gradient(120% 140% at 50% 0%,#8a1c34 0%,#5a0f20 45%,#2a0610 100%) padding-box,var(--foil) border-box;border:1.5px solid transparent;box-shadow:0 14px 40px rgba(30,0,8,.55)}
-#spCard.hide{display:none}#spCard .top{display:flex;justify-content:space-between;align-items:center;color:var(--cream);font:400 15px var(--ital);margin:0 4px 8px}#spCard .top button{background:none;border:0;color:var(--gold);font:18px serif;cursor:pointer}
+#spCard.hide{opacity:0;transform:translateY(18px);pointer-events:none;visibility:hidden;transition:opacity .5s,transform .5s,visibility 0s .5s}#spCard{transition:opacity .3s,transform .3s}#spCard .top{display:flex;justify-content:space-between;align-items:center;color:var(--cream);font:400 15px var(--ital);margin:0 4px 8px}#spCard .top button{background:none;border:0;color:var(--gold);font:18px serif;cursor:pointer}
 #spCard iframe{display:block;width:100%;height:80px;border:0;border-radius:12px}
 
 #boot{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 90% at 50% 35%,#3a0a18 0%,#1a0409 55%,#090103 100%);color:var(--cream);transition:opacity 1s ease}
@@ -137,6 +137,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 #dispoBar.on{opacity:.95}
 #dispoBar img{width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid rgba(226,189,110,.45);box-shadow:0 6px 18px rgba(0,0,0,.4)}
 @media (max-width:700px){#dispoBar{bottom:auto;top:calc(62px + env(safe-area-inset-top))}#dispoBar img{width:30px;height:30px;border-radius:9px}}
+
+@media (max-width:820px),(pointer:coarse){
+ #mus{right:auto;left:max(24px,env(safe-area-inset-left));bottom:calc(170px + env(safe-area-inset-bottom))}
+ #spBtn{right:auto;left:calc(max(24px,env(safe-area-inset-left)) + 46px);bottom:calc(170px + env(safe-area-inset-bottom))}
+ #spCard{right:auto;left:12px;bottom:calc(216px + env(safe-area-inset-bottom))}
+}
+
+#spCard .cap{font:500 9px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--cream);opacity:.6;margin:7px 4px 0;text-align:center}
+#musHint{position:fixed;z-index:6;right:14px;bottom:calc(108px + env(safe-area-inset-bottom));max-width:250px;padding:12px 14px;border-radius:14px;background:rgba(253,247,234,.96);border:1.5px solid #e2bd6e;color:#2a0610;font:400 14px/1.3 var(--ital);box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s;pointer-events:none}
+#musHint b{font-family:var(--sans);font-weight:600;font-size:11px;letter-spacing:.08em}
+#musHint.on{opacity:1;transform:none}
+#musHint:after{content:'';position:absolute;right:30px;bottom:-8px;width:14px;height:14px;background:rgba(253,247,234,.96);border-right:1.5px solid #e2bd6e;border-bottom:1.5px solid #e2bd6e;transform:rotate(45deg)}
+@media (max-width:820px),(pointer:coarse){#musHint{right:auto;left:14px;bottom:calc(218px + env(safe-area-inset-bottom))}#musHint:after{right:auto;left:30px}}
 </style>
 </head>
 <body>
@@ -155,7 +168,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 <div id="story" class="hide"><img class="slogo ilogo" alt="niche."><button class="skip" id="storySkip" type="button">Skip</button>
   <div class="line" id="storyLine"></div><div class="hint">Tap to skip</div></div>
 <div id="bubble"></div><div id="thought"></div>
-<button id="spBtn" type="button">&#9835; Sinatra</button><div id="spCard" class="hide"><div class="top"><span>Christmas with Sinatra</span><button id="spClose" type="button" aria-label="Close">&times;</button></div><div id="spFrame"></div></div>
+<button id="spBtn" type="button">&#9835; Sinatra</button><div id="spCard" class="hide"><div class="top"><span>Christmas with Sinatra</span><button id="spClose" type="button" aria-label="Close">&times;</button></div><div id="spFrame"></div><div class="cap">Log in to Spotify for full songs</div></div><div id="musHint"></div>
 <button id="mus" type="button" aria-label="Music">&#9835;</button>
 <div class="overlay" id="start">
   <div class="card">
@@ -1464,7 +1477,7 @@ const MUSIC=(()=>{let bus=null,rv=null,dry=null,on=true,timer=null,songT=0,si=0,
   return {start(){if(!AC||bus)return;bus=AC.createGain();bus.gain.value=0;bus.connect(master);dry=AC.createGain();dry.gain.value=1;dry.connect(bus);
       rv=AC.createConvolver();const L=AC.sampleRate*3.2,ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2);}rv.buffer=ir;const rg=AC.createGain();rg.gain.value=.55;rv.connect(rg).connect(bus);
       bus.gain.linearRampToValueAtTime(on?.85:0,AC.currentTime+3);songT=AC.currentTime+.4;timer=setInterval(pump,120);pump();},
-    toggle(){on=!on;if(bus)bus.gain.setTargetAtTime(on?.85:0,AC.currentTime,.3);try{localStorage.setItem('duchessMusic',on?'1':'0');}catch(e){}return on;},
+    toggle(save=true){on=!on;if(bus)bus.gain.setTargetAtTime(on?.85:0,AC.currentTime,.3);if(save)try{localStorage.setItem('duchessMusic',on?'1':'0');}catch(e){}return on;},
     get on(){return on;},set on(v){on=v;}};})();
 try{if(localStorage.getItem('duchessMusic')==='0')MUSIC.on=false;}catch(e){}
 // ---------- state & input ----------
@@ -1723,7 +1736,7 @@ const flyStart=()=>{initAudio();MUSIC.start();SPOT.start();P.mode='story';FLY.on
     [tr.x+12,13,tr.z+10, tr.x,3,tr.z,''],[hs.x+7,10,hs.z+19, hs.x,4,hs.z+2,'cabin'],[sp.x+.6,3.2,sp.z+6.4, sp.x,1.1,sp.z-1,'']];
   FLY.K=K;FLY.pc=new THREE.CatmullRomCurve3(K.map(k=>new THREE.Vector3(k[0],k[1],k[2])),false,'centripetal');FLY.lc=new THREE.CatmullRomCurve3(K.map(k=>new THREE.Vector3(k[3],k[4],k[5])),false,'centripetal');FLY.lab=-1;
   FLY.seg=[];let acc=0;for(let i=0;i<K.length-1;i++){const d=Math.hypot(K[i+1][0]-K[i][0],K[i+1][1]-K[i][1],K[i+1][2]-K[i][2]);const dur=Math.max(4.5,d/6.5);FLY.seg.push({a:acc,d:dur});acc+=dur;}FLY.dur=acc+.6;};
-const flyEnd=()=>{if(!FLY.on)return;FLY.on=false;setTimeout(()=>{if(SPOT.playing)$('spCard').classList.add('hide');},2500);$('story').classList.add('hide');begin();cam.intro=9;};
+const flyEnd=()=>{if(!FLY.on)return;FLY.on=false;musTips();$('story').classList.add('hide');begin();cam.intro=9;};
 $('story').addEventListener('click',()=>flyEnd());$('storySkip').addEventListener('click',e=>{e.stopPropagation();flyEnd();});
 const flyCam=()=>{const tt=(performance.now()-FLY.t0)/1000,n0=FLY.K.length-1;let k=1;for(let i=0;i<FLY.seg.length;i++){const g=FLY.seg[i];if(tt<g.a+g.d){const u=Math.max(0,(tt-g.a)/g.d),sm=u*u*u*(u*(u*6-15)+10);k=(i+sm)/n0;break;}}const e=Math.min(1,tt/FLY.dur);const p=FLY.pc.getPoint(k),l=FLY.lc.getPoint(k);p.y=Math.max(p.y,H(p.x,p.z)+1.4);camera.position.copy(p);camera.lookAt(l);
   const n=FLY.K.length-1,ki=Math.round(k*n);if(ki!==FLY.lab&&Math.abs(k*n-ki)<.32){FLY.lab=ki;const L=FLY.K[ki][6],ln=$('storyLine');ln.classList.add('out');
@@ -1732,15 +1745,21 @@ const flyCam=()=>{const tt=(performance.now()-FLY.t0)/1000,n0=FLY.K.length-1;let
   if(e>=1)flyEnd();};
 
 // ---------- Spotify: A Jolly Christmas From Frank Sinatra — starts with Play (iframe API), built-in jazz steps aside ----------
-const SPOT={ctl:null,playing:false,want:false,mutedJazz:false};
+const SPOT={ctl:null,playing:false,want:false,mutedJazz:false,log:[]};window.SPOT=SPOT;
 window.onSpotifyIframeApiReady=API=>{const el=document.createElement('div');$('spFrame').appendChild(el);
   API.createController(el,{uri:'spotify:album:0ny6mZMBrYSO0s8HAKbcVq',width:'100%',height:80},c=>{SPOT.ctl=c;
-    c.addListener('playback_update',e=>{const p=!e.data.isPaused;if(p&&!SPOT.playing){SPOT.playing=true;if(MUSIC.on){MUSIC.toggle();SPOT.mutedJazz=true;$('mus').classList.add('off');}}else if(!p)SPOT.playing=false;});
-    c.addListener('ready',()=>{if(SPOT.want)try{c.play();}catch(e){}});});};
+    c.addListener('playback_update',e=>{if(!e.data.isPaused)SPOT.started=true;SPOT.log.push([e.data.isPaused,e.data.position|0]);if(SPOT.log.length>30)SPOT.log.shift();const p=!e.data.isPaused&&e.data.position>800;if(p&&!SPOT.playing){SPOT.playing=true;setTimeout(()=>{if(!SPOT.userOpen)$('spCard').classList.add('hide');},1600);if(MUSIC.on){MUSIC.toggle(false);SPOT.mutedJazz=true;$('mus').classList.add('off');}}else if(!p)SPOT.playing=false;});
+    c.addListener('ready',()=>{SPOT.ready=true;if(SPOT.want)try{c.play();}catch(e){}});});};
 {const t=document.createElement('script');t.src='https://open.spotify.com/embed/iframe-api/v1';t.async=true;document.head.appendChild(t);}
-SPOT.start=()=>{SPOT.want=true;$('spCard').classList.remove('hide');if(SPOT.ctl)try{SPOT.ctl.play();}catch(e){}};
-$('spBtn').addEventListener('click',()=>{$('spCard').classList.toggle('hide');});
-$('spClose').addEventListener('click',()=>$('spCard').classList.add('hide'));
+SPOT.start=()=>{SPOT.want=true;const c=$('spCard');c.classList.remove('hide');let tries=0;const kick=()=>{if(SPOT.playing||SPOT.started||tries++>7)return;if(SPOT.ctl&&SPOT.ready)try{tries>2?SPOT.ctl.togglePlay():SPOT.ctl.play();}catch(e){}setTimeout(kick,900);};setTimeout(kick,500);setTimeout(()=>{if(!SPOT.userOpen)c.classList.add('hide');},9000);};
+
+// one-time music tips
+const musHint=(html,sec)=>{const h=$('musHint');h.innerHTML=html;h.classList.add('on');clearTimeout(musHint.t);musHint.t=setTimeout(()=>h.classList.remove('on'),sec*1000);};
+const musTips=()=>{let seen=false;try{seen=localStorage.getItem('duchessMusTip')==='1';localStorage.setItem('duchessMusTip','1');}catch(e){}
+  setTimeout(()=>{if(SPOT.playing)musHint(seen?'Sinatra is on. Tap <b>&#9835; SINATRA</b> to pause or skip.':'Sinatra is on.<br>Tap <b>&#9835; SINATRA</b> to pause or skip a song.<br>Tap <b>&#9835;</b> for our lounge jazz instead.',seen?4:8);
+    else musHint('Want Sinatra? Tap <b>&#9835; SINATRA</b>, then press play.<br>Tap <b>&#9835;</b> to turn our jazz on or off.',8);},3200);};
+$('spBtn').addEventListener('click',()=>{const c=$('spCard');c.classList.toggle('hide');SPOT.userOpen=!c.classList.contains('hide');});
+$('spClose').addEventListener('click',()=>{$('spCard').classList.add('hide');SPOT.userOpen=false;});
 $('mus').addEventListener('click',()=>{initAudio();MUSIC.start();const on=MUSIC.toggle();$('mus').classList.toggle('off',!on);});
 if(!MUSIC.on)$('mus').classList.add('off');
 $('go').addEventListener('click',()=>{if(P.mode==='title')flyStart();else begin();});$('again').addEventListener('click',begin);$('shopAgain').addEventListener('click',begin);
