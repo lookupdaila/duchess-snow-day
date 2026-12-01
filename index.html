@@ -771,6 +771,39 @@ function findBusStop(par,x0,z0,ry,gy){const g=new THREE.Group();g.name='busStop'
   const lb=glow(0xffd9a0,3.2,1.6,.22,true);lb.position.set(0,2.2,0);g.add(lb);
   FIND.tick.push((dt,T)=>{const f=.93+.07*Math.sin(T*1.3);pm.color.setRGB(1.25*f,1.2*f,1.15*f);});
   return g;}
+// 4) deli corner -> street Christmas tree + a pile of niche. shopping bags & wrapped gifts
+function findXmasTree(par,x0,z0,ry,gy){const g=new THREE.Group();g.name='streetTree';g.position.set(x0,gy,z0);g.rotation.y=ry;par.add(g);FIND.treeG=g;
+  const bcv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const d=(x,W2,H2)=>{x.clearRect(0,0,W2,H2);draw(x,W2,H2);};d(c.getContext('2d'),w,h);fontTex(c,d,t);return t;};
+  // snowy mound + low crate base the tree stands in
+  const mound=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.5,.2,24),std(0xc9d3e6,{roughness:1}));mound.position.y=.08;mound.receiveShadow=true;g.add(mound);
+  const crate=mk(new THREE.CylinderGeometry(.55,.6,.5,10),std(0x6b4a2e,{roughness:.8}),0,.35,0,g);
+  // procedural fallback tree (replaced by the real model once it loads)
+  const fb=new THREE.Group();g.add(fb);FIND.treeFB=fb;const tm=std(0x173d24,{roughness:.9});[[1.7,1.6,.9],[1.35,1.4,1.9],[1.0,1.2,2.8],[.6,1.0,3.6]].forEach(([r,h,y])=>{const c=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),tm);c.position.y=y;c.castShadow=true;fb.add(c);});
+  // twinkle lights spiral + star
+  const TW=[0xfff2c4,0xffd27a,0xff3a2a,0x2fd25a,0xffe9b0,0x3a7bff],it=[];const NL=MOBILE?60:120;
+  for(let i=0;i<NL;i++){const u=i/NL,h=.7+u*4.0,rr=(1-u)*1.75+.12,a=u*Math.PI*2*7+Math.random()*.3;it.push({p:[Math.cos(a)*rr,h,Math.sin(a)*rr],c:TW[i%TW.length]});}
+  const lp=glowPts(it,.3);g.add(lp.o);
+  const star=glow(0xffe08a,1.3,1.3,1,true);star.position.y=5.0;g.add(star);const sh=glow(0xffb45a,4.5,4.5,.25,true);sh.position.y=4.6;g.add(sh);
+  if(!MOBILE){const pl=new THREE.PointLight(C(0xffc070),.7,8,2);pl.position.set(0,3.2,1.2);g.add(pl);}
+  // branded shopping bags: gold logo on deep colors, rope handles
+  const BC=[['#0d0d10','#e2bd6e'],['#7a0f17','#f3d38a'],['#123d26','#f3d38a'],['#e9dcc4','#7a0f17']];
+  const bagMats=BC.map(([bg,fg])=>{const t=bcv(256,320,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(255,255,255,.06)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+      x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,26,w,3);const m=logoMask(170,fg);if(m)x.drawImage(m,(w-170)/2,118);x.fillStyle=fg;x.textAlign='center';x.font='400 22px NicholasI, serif';x.fillText('12 Days of Christmas',w/2,250);});
+    const side=std(new THREE.Color(bg).getHex(),{roughness:.55});const face=new THREE.MeshStandardMaterial({map:t,roughness:.5});return [side,side,side,side,face,face];});
+  const rope=std(0xd9ad52,{metalness:.8,roughness:.35});const hg=new THREE.TorusGeometry(.09,.009,6,14,Math.PI);
+  const bagSpots=[[1.9,.6,.9,.2],[2.25,-.2,1.05,-.4],[1.5,1.35,.8,.7],[.5,1.95,1.0,1.4],[-.6,1.95,.9,1.9],[-1.6,1.3,1.1,2.4],[-2.1,.4,.85,2.9],[-1.9,-.7,1,3.4],[1.1,1.75,.7,1.0],[2.4,.9,.7,-.1],[-1.2,2.3,.75,1.6],[.0,2.45,.85,1.2]];
+  bagSpots.concat([[2.05,.5,.75,.5,.74],[-1.65,1.25,.7,2.6,.8],[.45,1.95,.7,1.3,.8]]).slice(0,MOBILE?9:15).forEach(([bx,bz,sc,r,lift],i)=>{const b=new THREE.Group();b.position.set(bx*1.1,.17+(lift||0),bz*1.1);b.rotation.y=r;b.rotation.z=(i%3-1)*.04;b.scale.setScalar(sc*1.6);g.add(b);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.42,.54,.2),bagMats[i%4]);body.position.y=.27;body.castShadow=!MOBILE;b.add(body);
+    [-.06,.06].forEach(zz=>{const hd=new THREE.Mesh(hg,rope);hd.position.set(0,.54,zz);b.add(hd);});
+    if(i%3===0)snowCap(b,.4,.18,0,.55,0);
+    // tissue paper peeking out
+    const tp=new THREE.Mesh(new THREE.ConeGeometry(.12,.16,5),std(i%2?0xf6ecd8:0xd9ad52,{roughness:.7}));tp.position.set(.05,.6,0);tp.rotation.z=.3;b.add(tp);});
+  // wrapped gifts with gold ribbons
+  const ribbon=std(0xd9ad52,{metalness:.7,roughness:.3});[[2.3,-1.0,.6,0xb3121b],[-2.2,-1.2,.5,0x123d26],[1.6,1.9,.42,0xf6ecd8],[2.8,-.2,.36,0x0d0d10],[-.9,2.6,.45,0xb3121b]].forEach(([gx,gz,sz,c],i)=>{
+    const bx=mk(new THREE.BoxGeometry(sz,sz*.8,sz),std(c,{roughness:.5}),gx,.17+sz*.4,gz,g);bx.rotation.y=i*.6;
+    const r1=new THREE.Mesh(new THREE.BoxGeometry(sz*1.02,sz*.82,sz*.14),ribbon),r2=new THREE.Mesh(new THREE.BoxGeometry(sz*.14,sz*.82,sz*1.02),ribbon);bx.add(r1,r2);});
+  FIND.tick.push((dt,T)=>{for(let k=0;k<it.length;k+=1)lp.set(k,.55+.45*Math.max(0,Math.sin(T*2.2+k*2.39)));star.material.opacity=.85+.15*Math.sin(T*3);});
+  return g;}
 // 3) boombox on milk crates, plays a little beat when Duchess is close
 function findBoombox(par,x0,z0,ry,gy){const g=new THREE.Group();g.position.set(x0,gy,z0);g.rotation.y=ry;par.add(g);
   const crateT=fcv(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(0,0,w,10);x.fillRect(0,h-10,w,10);x.fillRect(0,0,10,h);x.fillRect(w-10,0,10,h);for(let k=1;k<5;k++){x.fillRect(k*w/5-3,0,6,h);x.fillRect(0,k*h/5-3,w,6);}});
@@ -836,13 +869,13 @@ function placeFinds(){try{
     const cw=(lx,lz,r)=>colliders.push({x:b.x+lx*cs+lz*sn,z:b.z-lx*sn+lz*cs,r});
     if(b.id==='ad'){findPayphone(b.g,-3.6,1.6,.35,ly(-3.6,1.6));for(let k=-1;k<=1;k++)cw(-3.6+k*.9,1.5,.5);}
     if(b.id==='toe'){findBusStop(b.g,4.1,1.6,-.4,ly(4.1,1.6));for(let k=-2;k<=2;k++)cw(4.1+k*.8*Math.cos(.4),1.6+k*.8*Math.sin(.4),.55);cw(4.1+2.35*Math.cos(.4)+.75*Math.sin(.4),1.6-2.35*Math.sin(.4)+.75*Math.cos(.4),.3);}});
-  const fb=[[3,findTruck],[4,findBodega]];fb.forEach(([i,fn])=>{const bg=LAYOUT.bags[i];if(!bg)return;let dx=bg.x,dz=0;const l=Math.hypot(dx,dz)||1;dx/=l;// set back away from the trail
+  const fb=[[3,findTruck],[4,findXmasTree]];fb.forEach(([i,fn])=>{const bg=LAYOUT.bags[i];if(!bg)return;let dx=bg.x,dz=0;const l=Math.hypot(dx,dz)||1;dx/=l;// set back away from the trail
     if(fn===findTruck){const tx=bg.x+4.6,tz=bg.z-3.4,f=new THREE.Vector2(bg.x-tx,bg.z-tz).normalize(),ry=Math.atan2(-f.y,f.x);
       for(let k=trees.length-1;k>=0;k--)if(Math.hypot(trees[k].x-tx,trees[k].z-tz)<7.5)trees.splice(k,1);
       findTruck(scene,tx,tz,ry,H(tx,tz)-.05);for(let k=-2;k<=2;k++)colliders.push({x:tx+Math.cos(ry)*k*1.2,z:tz-Math.sin(ry)*k*1.2,r:1.5});return;}
     const x=bg.x+dx*2.6,z=bg.z;
-    for(let k=trees.length-1;k>=0;k--)if(Math.hypot(trees[k].x-x,trees[k].z-z)<5)trees.splice(k,1);// clear a little plaza
-    fn(scene,x,z,Math.atan2(-dx,-dz),H(x,z)-.05);colliders.push({x,z,r:1.6});});
+    for(let k=trees.length-1;k>=0;k--)if(Math.hypot(trees[k].x-x,trees[k].z-z)<6.5)trees.splice(k,1);// clear a little plaza
+    fn(scene,x,z,Math.atan2(-dx,-dz),H(x,z)-.05);colliders.push({x,z,r:1.9});});
 }catch(e){console.warn('finds',e);}}
 placeFinds();
 // ---------- Duchess (stylized placeholder pup) ----------
@@ -920,6 +953,7 @@ if(THREE.GLTFLoader){
     if(envG)try{setupEnv(envG,W);}catch(e){console.warn('env setup failed',e);}
     if(W.Truck&&FIND.truckG)try{const t=W.Truck.clone();t.rotation.y=Math.PI;t.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.6;}});FIND.truckG.add(t);
       const sc=new THREE.Mesh(new THREE.BoxGeometry(5.2,.12,2.4),std(0xeef3ff,{roughness:1}));sc.position.set(-.5,3.25,0);FIND.truckG.add(sc);}catch(e){console.warn('truck',e);}
+    if(W.XmasTree&&FIND.treeG)try{const t=W.XmasTree.clone();t.scale.setScalar(1.55);t.position.y=.1;t.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.5;}});FIND.treeG.add(t);if(FIND.treeFB)FIND.treeFB.visible=false;}catch(e){console.warn('street tree',e);}
     if(dogG)try{setupModel(dogG,chainG,eyeG);}catch(e){console.warn('model setup failed',e);body.visible=true;}
     if(!dogG)body.visible=true;
     readyUp();};
