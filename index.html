@@ -119,7 +119,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 #spBtn{position:fixed;z-index:4;right:14px;bottom:calc(60px + env(safe-area-inset-bottom));height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(226,189,110,.45);background:rgba(42,6,16,.5);color:var(--gold);font:500 10px var(--sans);letter-spacing:.22em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}
 #spCard{position:fixed;z-index:7;right:12px;bottom:calc(106px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 10px 8px;border-radius:18px;background:radial-gradient(120% 140% at 50% 0%,#8a1c34 0%,#5a0f20 45%,#2a0610 100%) padding-box,var(--foil) border-box;border:1.5px solid transparent;box-shadow:0 14px 40px rgba(30,0,8,.55)}
 #spCard.hide{display:none}#spCard .top{display:flex;justify-content:space-between;align-items:center;color:var(--cream);font:400 15px var(--ital);margin:0 4px 8px}#spCard .top button{background:none;border:0;color:var(--gold);font:18px serif;cursor:pointer}
-#spCard iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
+#spCard iframe{display:block;width:100%;height:80px;border:0;border-radius:12px}
+
+#boot{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 90% at 50% 35%,#3a0a18 0%,#1a0409 55%,#090103 100%);color:var(--cream);transition:opacity 1s ease}
+#boot.out{opacity:0;pointer-events:none}
+#boot .blogo{width:min(190px,46vw);opacity:.95;filter:drop-shadow(0 8px 30px rgba(226,189,110,.25))}
+#boot .bt{font:400 clamp(20px,5vw,28px) var(--ital);color:var(--gold);letter-spacing:.02em}
+#boot .bar{width:min(240px,60vw);height:2px;background:rgba(246,236,216,.14);border-radius:2px;overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:var(--foil);transition:width .4s ease}
+#boot .bp{font:500 9px var(--sans);letter-spacing:.42em;text-transform:uppercase;opacity:.55}
+#boot .flake{position:absolute;color:rgba(255,255,255,.5);font-size:10px;animation:bfall linear infinite}
+@keyframes bfall{from{transform:translateY(-10vh)}to{transform:translateY(110vh)}}
 </style>
 </head>
 <body>
@@ -200,6 +210,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
   </div>
 </div>
 
+<div id="boot"><img class="blogo" alt="niche."><div class="bt">Duchess · Snow Day</div><div class="bar"><i id="bootBar"></i></div><div class="bp" id="bootP">Loading the storm</div></div>
+<script>(function(){var lg=document.querySelector('.card .logo'),b=document.querySelector('#boot .blogo');if(lg&&b)b.src=lg.src;var B=document.getElementById('boot');for(var k=0;k<28;k++){var f=document.createElement('span');f.className='flake';f.textContent='\u2022';f.style.left=(Math.random()*100)+'vw';f.style.top='-5vh';f.style.fontSize=(4+Math.random()*7)+'px';f.style.animationDuration=(6+Math.random()*8)+'s';f.style.animationDelay=(-Math.random()*12)+'s';B.appendChild(f);}setTimeout(function(){var b=document.getElementById('boot');if(b){b.classList.add('out');setTimeout(function(){b.remove()},1100);}},30000);})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -209,6 +221,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#33456a;font-family:Ni
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
+window.BOOT={busy:false,tex:1,models:0,done:false};try{const LM=THREE.DefaultLoadingManager;LM.onStart=()=>{BOOT.busy=true;};LM.onLoad=()=>{BOOT.busy=false;};LM.onProgress=(u,l,t)=>{BOOT.tex=t?l/t:1;BOOT.busy=l<t;bootBar();};}catch(e){}
+window.bootBar=()=>{const p=Math.min(1,(BOOT.models||0)*.85+(BOOT.tex||0)*.15);const el=document.getElementById('bootBar');if(el)el.style.width=(p*100).toFixed(1)+'%';};
+
 {
 const $=id=>document.getElementById(id);
 if(typeof THREE==='undefined'){$('startText').textContent='The 3D engine could not load. Check your connection and reload.';$('go').classList.add('hide');}
@@ -1009,7 +1024,14 @@ const glints=[-.14,.02,.15].map(x=>{const s=glow(0xffffff,.16,.16,0,true);s.posi
 // ---------- real Duchess (Tripo model, rig driven in code) + Blender chain ----------
 const MD={ready:false,root:null,bones:{},pivot:null,plate:null,ice:null};
 const goBtn=$('go');goBtn.disabled=true;goBtn.textContent='Loading';
-const readyUp=()=>{goBtn.disabled=false;goBtn.textContent='Play';};
+const readyUp=()=>{goBtn.disabled=false;goBtn.textContent='Play';BOOT.models=1;bootBar();bootFinish();};
+const bootFinish=async()=>{if(BOOT.done)return;BOOT.done=true;const sl=ms=>new Promise(r=>setTimeout(r,ms));const bp=document.getElementById('bootP');
+  try{await Promise.race([document.fonts.ready,sl(4000)]);}catch(e){}
+  for(let i=0;i<120&&BOOT.busy;i++)await sl(100);
+  if(bp)bp.textContent='Lighting the street';await sl(60);
+  try{renderer.compile(scene,camera);}catch(e){}
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));await sl(250);
+  const b=document.getElementById('boot');if(b){b.classList.add('out');setTimeout(()=>b.remove(),1100);}};
 const paveTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#8a8f99';g.fillRect(0,0,256,256);
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const cx=x*32+16+(y%2)*16,cy=y*32+16;const gr=g.createRadialGradient(cx-4,cy-4,1,cx,cy,14);gr.addColorStop(0,'#ffffff');gr.addColorStop(.55,'#dfe7f5');gr.addColorStop(1,'#7d8594');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,13,0,7);g.fill();}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t;})();
@@ -1030,7 +1052,7 @@ const makeHat=()=>{const h=new THREE.Group();
 const LEGMAP=[['L_Upperarm','L_Forearm',Math.PI,1],['R_Upperarm','R_Forearm',0,1],['L_Thigh','L_Calf',0,-1],['R_Thigh','R_Calf',Math.PI,-1]];
 if(THREE.GLTFLoader){
   const gl=new THREE.GLTFLoader();let pDog=0,pChain=0,pEnv=0,dogG=null,chainG=null,envG=null,eyeG=null;
-  const prog=()=>{goBtn.textContent=`Loading ${Math.round(pDog*70+pChain*10+pEnv*20)}%`;};
+  const prog=()=>{const p=pDog*.7+pChain*.1+pEnv*.2;goBtn.textContent=`Loading ${Math.round(p*100)}%`;BOOT.models=p;bootBar();};
   const WURL={Cabin:'opt_Cabin.glb',Pine1:'opt_Pine1.glb',Pine2:'opt_Pine2.glb',Lamp:'opt_Lamp.glb',
     GiftBag:'opt_GiftBag.glb',Boulder:'opt_Boulder.glb',Snowman:'opt_Snowman.glb',Brand:'opt_Brand.glb',
     Hat:'opt_Hat.glb',Fireplace:'opt_Fireplace.glb',XmasTree:'opt_XmasTree.glb',Sack:'opt_Sack.glb',Console:'opt_Console.glb',Truck:'opt_Truck.glb',CrashTruck:'opt_CrashTruck.glb',GuyA:'opt_GuyA.glb',GuyB:'opt_GuyB.glb'};
@@ -1051,7 +1073,7 @@ if(THREE.GLTFLoader){
       const roof=Math.max(hA,hB),snowR=new THREE.Mesh(new THREE.BoxGeometry(L*.66,.14,hw*2-.1),std(0xeef3ff,{roughness:1}));snowR.position.set(rearX+L*.33,roof+.05,0);holder.add(snowR);
       // niche. livery on both box sides (real logo)
       const dc=document.createElement('canvas');dc.width=1024;dc.height=420;const dt=new THREE.CanvasTexture(dc);dt.encoding=THREE.sRGBEncoding;dt.anisotropy=8;
-      const draw=(x,w,h)=>{x.clearRect(0,0,w,h);const m=logoMask(560,'#111114');if(m)x.drawImage(m,(w-560)/2,40);x.fillStyle='#a8791f';x.textAlign='center';x.font='400 64px NicholasI, serif';x.fillText('12 Days of Christmas',w/2,330);x.font='400 26px Nicholas, serif';x.fillStyle='#55555c';x.fillText('Holiday Delivery · North Bergen, NJ',w/2,388);};
+      const draw=(x,w,h)=>{x.clearRect(0,0,w,h);const m=logoMask(560,'#111114');if(m)x.drawImage(m,(w-560)/2,40);x.fillStyle='#a8791f';x.textAlign='center';x.font='400 64px NicholasI, serif';x.fillText('12 Days of Christmas',w/2,330);};
       draw(dc.getContext('2d'),1024,420);fontTex(dc,draw,dt);
       const dm=new THREE.MeshStandardMaterial({map:dt,transparent:true,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false});const bw=L*.5,bh=bw*420/1024;
       [1,-1].forEach(sd=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),dm);p.position.set(rearX+L*.33,Math.max(1.4,roof*.62),sd*(hw+.015));p.rotation.y=sd>0?0:Math.PI;holder.add(p);});
@@ -1686,13 +1708,13 @@ var MAGIC=(()=>{const N=MOBILE?280:1100,R=34,pos=new Float32Array(N*3),ph=new Fl
   return {tick(T){m.uniforms.uT.value=T;const c=P.mode==='story'?camera.position:P;m.uniforms.uC.value.set(c.x,0,c.z);renderer.getDrawingBufferSize(v2);m.uniforms.uPx.value=v2.y/(2*Math.tan(camera.fov*Math.PI/360));}};})();
 // ---------- aerial flyover (steady, over every spot) ----------
 var FLY={on:false,t:0,dur:17};
-const flyStart=()=>{initAudio();MUSIC.start();P.mode='story';FLY.on=true;FLY.t0=performance.now();$('start').classList.add('hide');$('win').classList.add('hide');$('story').classList.remove('hide');$('storyLine').innerHTML='';
+const flyStart=()=>{initAudio();MUSIC.start();SPOT.start();P.mode='story';FLY.on=true;FLY.t0=performance.now();$('start').classList.add('hide');$('win').classList.add('hide');$('story').classList.remove('hide');$('storyLine').innerHTML='';
   const lg=document.querySelector('.card .logo');document.querySelectorAll('#story .slogo').forEach(im=>im.src=lg?lg.src:'');
   const sp=LAYOUT.spawn,sg=id=>BBS.find(b=>b.id===id)||{x:0,z:0},u=sg('urbn'),a=sg('ad'),t=sg('toe'),tr=FIND.treeG?FIND.treeG.position:{x:-44,z:-30},hs=LAYOUT.house;
   const K=[[sp.x+4,24,sp.z+26, sp.x+4,1,sp.z-8,''],[u.x+10,15,u.z+14, u.x,2.5,u.z,"URB'N Dispensary"],[a.x-11,16,a.z+12, a.x,2.5,a.z,'Authorized Dealer'],[t.x+11,15,t.z+11, t.x,2.5,t.z,'Taste of Earth'],
     [tr.x+12,13,tr.z+10, tr.x,3,tr.z,''],[hs.x+7,10,hs.z+19, hs.x,4,hs.z+2,'cabin'],[sp.x+.6,3.2,sp.z+6.4, sp.x,1.1,sp.z-1,'']];
   FLY.K=K;FLY.pc=new THREE.CatmullRomCurve3(K.map(k=>new THREE.Vector3(k[0],k[1],k[2])),false,'centripetal');FLY.lc=new THREE.CatmullRomCurve3(K.map(k=>new THREE.Vector3(k[3],k[4],k[5])),false,'centripetal');FLY.lab=-1;};
-const flyEnd=()=>{if(!FLY.on)return;FLY.on=false;$('story').classList.add('hide');begin();cam.intro=9;};
+const flyEnd=()=>{if(!FLY.on)return;FLY.on=false;setTimeout(()=>{if(SPOT.playing)$('spCard').classList.add('hide');},2500);$('story').classList.add('hide');begin();cam.intro=9;};
 $('story').addEventListener('click',()=>flyEnd());$('storySkip').addEventListener('click',e=>{e.stopPropagation();flyEnd();});
 const flyCam=()=>{const e=Math.min(1,(performance.now()-FLY.t0)/1000/FLY.dur),k=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;const p=FLY.pc.getPoint(k),l=FLY.lc.getPoint(k);p.y=Math.max(p.y,H(p.x,p.z)+1.4);camera.position.copy(p);camera.lookAt(l);
   const n=FLY.K.length-1,ki=Math.round(k*n);if(ki!==FLY.lab&&Math.abs(k*n-ki)<.32){FLY.lab=ki;const L=FLY.K[ki][6],ln=$('storyLine');ln.classList.add('out');
@@ -1700,10 +1722,15 @@ const flyCam=()=>{const e=Math.min(1,(performance.now()-FLY.t0)/1000/FLY.dur),k=
   else if(Math.abs(k*n-ki)>.42&&FLY.lab!==-2){FLY.lab=-2;$('storyLine').classList.add('out');}
   if(e>=1)flyEnd();};
 
-// ---------- Spotify: A Jolly Christmas From Frank Sinatra (official album embed, loads only when opened) ----------
-$('spBtn').addEventListener('click',()=>{const c=$('spCard');const open=c.classList.contains('hide');c.classList.toggle('hide',!open);
-  if(open){if(!$('spFrame').firstChild)$('spFrame').innerHTML='<iframe src="https://open.spotify.com/embed/album/0ny6mZMBrYSO0s8HAKbcVq?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe>';
-    if(MUSIC.on){initAudio();MUSIC.start();MUSIC.toggle();$('mus').classList.add('off');}}});
+// ---------- Spotify: A Jolly Christmas From Frank Sinatra — starts with Play (iframe API), built-in jazz steps aside ----------
+const SPOT={ctl:null,playing:false,want:false,mutedJazz:false};
+window.onSpotifyIframeApiReady=API=>{const el=document.createElement('div');$('spFrame').appendChild(el);
+  API.createController(el,{uri:'spotify:album:0ny6mZMBrYSO0s8HAKbcVq',width:'100%',height:80},c=>{SPOT.ctl=c;
+    c.addListener('playback_update',e=>{const p=!e.data.isPaused;if(p&&!SPOT.playing){SPOT.playing=true;if(MUSIC.on){MUSIC.toggle();SPOT.mutedJazz=true;$('mus').classList.add('off');}}else if(!p)SPOT.playing=false;});
+    c.addListener('ready',()=>{if(SPOT.want)try{c.play();}catch(e){}});});};
+{const t=document.createElement('script');t.src='https://open.spotify.com/embed/iframe-api/v1';t.async=true;document.head.appendChild(t);}
+SPOT.start=()=>{SPOT.want=true;$('spCard').classList.remove('hide');if(SPOT.ctl)try{SPOT.ctl.play();}catch(e){}};
+$('spBtn').addEventListener('click',()=>{$('spCard').classList.toggle('hide');});
 $('spClose').addEventListener('click',()=>$('spCard').classList.add('hide'));
 $('mus').addEventListener('click',()=>{initAudio();MUSIC.start();const on=MUSIC.toggle();$('mus').classList.toggle('off',!on);});
 if(!MUSIC.on)$('mus').classList.add('off');
