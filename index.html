@@ -858,16 +858,16 @@ function findCrash(par,x0,z0,ry,gy){const g=new THREE.Group();g.name='crashTruck
   const IMs=papers.map(m=>{const im=new THREE.InstancedMesh(box,m,G.length);im.count=0;im.castShadow=!MOBILE;im.receiveShadow=true;g.add(im);return im;});
   const rib=new THREE.InstancedMesh(box,gold,G.length*2);rib.count=0;g.add(rib);
   FIND.crashGifts=G;FIND.crashIMs=IMs;FIND.crashRib=rib;FIND.crashFloor=.95;
-  FIND.placeGifts=(floorY,rearX)=>{IMs.forEach(im=>im.count=0);rib.count=0;
-    G.forEach((q,i)=>{const im=IMs[i%IMs.length];const h=q.s*R(.65,1.05);let y;
+  FIND.placeGifts=(floorY,rearX,truck)=>{IMs.forEach(im=>im.count=0);rib.count=0;
+    G.forEach((q,i)=>{if(q.inside&&!truck)return;const im=IMs[i%IMs.length];const h=q.s*R(.65,1.05);let y;
       const qx=q.inside?rearX+1.2+(q.x+2.6)*1.3:q.x+(rearX+3.4);const cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),gl=H(g.position.x+qx*cs+q.z*sn,g.position.z-qx*sn+q.z*cs)-g.position.y;
-      if(q.inside)y=floorY+h/2+(Math.random()<.35?q.s*.8:0);else if(qx>rearX-1.6){const t=Math.min(1,(qx-(rearX-1.6))/1.6);y=gl+(floorY-gl)*t+h/2;}else y=gl+h/2-(q.bury?h*.45:0);
+      if(q.inside)y=floorY+h/2+(Math.random()<.35?q.s*.8:0);else if(truck&&qx>rearX-.55){y=floorY*.55+h/2;}else y=gl+h/2-(q.bury?h*.45:0);
       dm.position.set(qx,y,q.z);dm.rotation.set(q.tilt?R(-.5,.5):0,R(0,6.28),q.tilt?R(-.5,.5):0);dm.scale.set(q.s,h,q.s*R(.8,1.15));dm.updateMatrix();
       im.setMatrixAt(im.count++,dm.matrix);
       const m1=dm.matrix.clone().multiply(new THREE.Matrix4().makeScale(1.02,1.02,.16)),m2=dm.matrix.clone().multiply(new THREE.Matrix4().makeScale(.16,1.02,1.02));
       rib.setMatrixAt(rib.count++,m1);rib.setMatrixAt(rib.count++,m2);});
     IMs.forEach(im=>im.instanceMatrix.needsUpdate=true);rib.instanceMatrix.needsUpdate=true;};
-  FIND.placeGifts(.95,-3.4);
+  FIND.placeGifts(.95,-3.4,false);
   // a couple of shopping bags blown over in the snow
   const bagT=bcv(256,320,(x,w,h)=>{x.fillStyle='#0d0d10';x.fillRect(0,0,w,h);const m=logoMask(170,'#e2bd6e');if(m)x.drawImage(m,(w-170)/2,118);x.fillStyle='#e2bd6e';x.textAlign='center';x.font='400 22px NicholasI, serif';x.fillText('12 Days of Christmas',w/2,250);});
   const bside=std(0x0d0d10,{roughness:.55}),bface=new THREE.MeshStandardMaterial({map:bagT,roughness:.5}),bm=[bside,bside,bside,bside,bface,bface];
@@ -881,7 +881,7 @@ function findCrash(par,x0,z0,ry,gy){const g=new THREE.Group();g.name='crashTruck
   // the two crew guys (models drop in once loaded) + their lines
   FIND.guys=[{k:'GuyA',lx:-5.3,lz:2.5,ry:-.6,lines:['Yo Duchess! Where’s pops at?!','Duchess… tell pops we crashed the truck.','All them gifts, gone. Help us out, girl!']},
              {k:'GuyB',lx:-4.9,lz:-2.7,ry:.9,lines:['Ayo Duchess, where’s your daddy at?','Relax. Duchess got this.','Sniff out them 5 pounds, mama. Follow the gold.']}];
-  FIND.guys.forEach(q=>{q.g=new THREE.Group();q.g.position.set(q.lx,0,q.lz);const cs=Math.cos(ry),sn=Math.sin(ry);const wx=x0+q.lx*cs+q.lz*sn,wz=z0-q.lx*sn+q.lz*cs;q.g.position.y=H(wx,wz)-gy;q.wx=wx;q.wz=wz;q.g.rotation.y=q.ry;g.add(q.g);colliders.push({x:wx,z:wz,r:.5});});
+  FIND.guys.forEach(q=>{q.g=new THREE.Group();q.g.position.set(q.lx,0,q.lz);const cs=Math.cos(ry),sn=Math.sin(ry);const wx=x0+q.lx*cs+q.lz*sn,wz=z0-q.lx*sn+q.lz*cs;q.g.position.y=H(wx,wz)-gy;q.wx=wx;q.wz=wz;q.g.rotation.y=Math.atan2(LAYOUT.spawn.x-wx,LAYOUT.spawn.z-wz)-ry+(q.k==='GuyA'?.35:-.25);g.add(q.g);colliders.push({x:wx,z:wz,r:.5});});
   FIND.tick.push((dt,T)=>{const on=(T%1.1)<.55;hz.forEach(o=>o.material.opacity=on?.95:.08);const f=.75+.25*Math.sin(T*23)*Math.sin(T*7.1);flg.material.opacity=.6+.3*f;if(flL)flL.intensity=.8+.5*f;});
   return g;}
 // 3) boombox on milk crates, plays a little beat when Duchess is close
@@ -1027,13 +1027,31 @@ if(THREE.GLTFLoader){
   const prog=()=>{goBtn.textContent=`Loading ${Math.round(pDog*70+pChain*10+pEnv*20)}%`;};
   const WURL={Cabin:'opt_Cabin.glb',Pine1:'opt_Pine1.glb',Pine2:'opt_Pine2.glb',Lamp:'opt_Lamp.glb',
     GiftBag:'opt_GiftBag.glb',Boulder:'opt_Boulder.glb',Snowman:'opt_Snowman.glb',Brand:'opt_Brand.glb',
-    Hat:'opt_Hat.glb',Fireplace:'opt_Fireplace.glb',XmasTree:'opt_XmasTree.glb',Sack:'opt_Sack.glb',Console:'opt_Console.glb',Truck:'opt_Truck.glb'};
+    Hat:'opt_Hat.glb',Fireplace:'opt_Fireplace.glb',XmasTree:'opt_XmasTree.glb',Sack:'opt_Sack.glb',Console:'opt_Console.glb',Truck:'opt_Truck.glb',CrashTruck:'opt_CrashTruck.glb',GuyA:'opt_GuyA.glb',GuyB:'opt_GuyB.glb'};
   const W={};let wLeft=Object.keys(WURL).length;const wProg={};
   Object.entries(WURL).forEach(([k,id])=>gl.load('./assets/'+id,g=>{W[k]=g.scene;wLeft--;finish();},x=>{if(x.total){wProg[k]=x.loaded/x.total;pEnv=Object.values(wProg).reduce((a,b)=>a+b,0)/Object.keys(WURL).length;prog();}},e=>{console.warn('world asset',k,e);wLeft--;finish();}));
   let done=false;const finish=()=>{if(done||dogG===null||chainG===null||envG===null||eyeG===null||wLeft>0)return;done=true;
     if(envG)try{setupEnv(envG,W);}catch(e){console.warn('env setup failed',e);}
     if(W.Truck&&FIND.truckG)try{const t=W.Truck.clone();t.rotation.y=Math.PI;t.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.6;}});FIND.truckG.add(t);
       const sc=new THREE.Mesh(new THREE.BoxGeometry(5.2,.12,2.4),std(0xeef3ff,{roughness:1}));sc.position.set(-.5,3.25,0);FIND.truckG.add(sc);}catch(e){console.warn('truck',e);}
+    if(W.CrashTruck&&FIND.crashG)try{const g=FIND.crashG,t=W.CrashTruck.clone();t.updateMatrixWorld(true);
+      // find which end is the cab (lower roof) and the box half-width, then aim the cab to local +x
+      let zmin=1e9,zmax=-1e9;const pts=[];t.traverse(o=>{if(o.isMesh){const p=o.geometry.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i+=7){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pts.push(v.x,v.y,v.z);zmin=Math.min(zmin,v.z);zmax=Math.max(zmax,v.z);}}});
+      let hA=0,hB=0,hw=0;for(let i=0;i<pts.length;i+=3){const y=pts[i+1],z=pts[i+2];if(z>zmax-1.2)hA=Math.max(hA,y);if(z<zmin+1.2)hB=Math.max(hB,y);}
+      const cabPlusZ=hA<hB;t.rotation.y=cabPlusZ?Math.PI/2:-Math.PI/2;t.updateMatrixWorld(true);
+      const L=zmax-zmin,rearX=-L/2;for(let i=0;i<pts.length;i+=3){const z=pts[i+2],lx=cabPlusZ?z:-z;if(lx<rearX+L*.55&&lx>rearX+.8)hw=Math.max(hw,Math.abs(pts[i]));}
+      const holder=new THREE.Group();holder.rotation.z=-.035;holder.add(t);g.add(holder);
+      t.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.6;}});
+      const roof=Math.max(hA,hB),snowR=new THREE.Mesh(new THREE.BoxGeometry(L*.66,.14,hw*2-.1),std(0xeef3ff,{roughness:1}));snowR.position.set(rearX+L*.33,roof+.05,0);holder.add(snowR);
+      // niche. livery on both box sides (real logo)
+      const dc=document.createElement('canvas');dc.width=1024;dc.height=420;const dt=new THREE.CanvasTexture(dc);dt.encoding=THREE.sRGBEncoding;dt.anisotropy=8;
+      const draw=(x,w,h)=>{x.clearRect(0,0,w,h);const m=logoMask(560,'#111114');if(m)x.drawImage(m,(w-560)/2,40);x.fillStyle='#a8791f';x.textAlign='center';x.font='400 64px NicholasI, serif';x.fillText('12 Days of Christmas',w/2,330);x.font='400 26px Nicholas, serif';x.fillStyle='#55555c';x.fillText('Holiday Delivery · North Bergen, NJ',w/2,388);};
+      draw(dc.getContext('2d'),1024,420);fontTex(dc,draw,dt);
+      const dm=new THREE.MeshStandardMaterial({map:dt,transparent:true,roughness:.5,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false});const bw=L*.5,bh=bw*420/1024;
+      [1,-1].forEach(sd=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),dm);p.position.set(rearX+L*.33,Math.max(1.4,roof*.62),sd*(hw+.015));p.rotation.y=sd>0?0:Math.PI;holder.add(p);});
+      if(FIND.crashFB)FIND.crashFB.visible=false;FIND.placeGifts(Math.max(.8,roof*.29),rearX+.15,true);FIND.crashInfo={L,hw,roof,cabPlusZ};}catch(e){console.warn('crash truck',e);}
+    if(FIND.guys)FIND.guys.forEach(q=>{if(W[q.k])try{const m=W[q.k].clone();m.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.55;}});q.g.add(m);
+      if(q.k==='GuyB'){const sm=[];for(let i=0;i<5;i++){const s=glow(0xd8dde6,.25,.25,.0,true);q.g.add(s);sm.push({s,o:i/5});}FIND.tick.push((dt,T)=>sm.forEach(p=>{const u=(T*.25+p.o)%1;p.s.position.set(.32+Math.sin(T+p.o*9)*.08*u,1.62+u*.9,.22);p.s.scale.setScalar(.18+u*.5);p.s.material.opacity=.22*(1-u)*Math.min(1,u*6);}));}}catch(e){console.warn('guy',e);}});
     if(W.XmasTree&&FIND.treeG)try{const t=W.XmasTree.clone();t.scale.setScalar(1.55);t.position.y=.1;t.traverse(o=>{if(o.isMesh){o.castShadow=!MOBILE;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=.5;}});FIND.treeG.add(t);if(FIND.treeFB)FIND.treeFB.visible=false;}catch(e){console.warn('street tree',e);}
     if(dogG)try{setupModel(dogG,chainG,eyeG);}catch(e){console.warn('model setup failed',e);body.visible=true;}
     if(!dogG)body.visible=true;
